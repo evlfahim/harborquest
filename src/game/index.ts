@@ -18,3 +18,8 @@ export function createGame(seed: number): Game {
     getState: () => ({ ...state }),
   }
 }
+
+export { createRng, rngInt, rngPick, rngShuffle } from './rng'
+export type { Rng } from './rng'
+export { generateMap, mapKey, tileAt } from './map'
+export type { HarborMap, Tile, TileType, MapOptions } from './map'
