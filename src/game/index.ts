@@ -33,3 +33,6 @@ export type { Puzzle, PuzzleType, PuzzleConfig, PuzzleState, PuzzleStepResult, P
 export type { Action, ActionType, TurnConfig, TurnState, StepResult, TurnGame, UpgradeDef } from './turn'
 export { createRun, encodeSeed, decodeSeed, recordBestRun } from './run'
 export type { RunConfig, RunState, RunResult, RunGame, RunStatus, BestRun } from './run'
+
+export { defaultPack, withArtFallback, fallbackArt } from '../content'
+export type { ContentPack } from '../content'

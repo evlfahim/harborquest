@@ -3,6 +3,11 @@ import { createRun, encodeSeed, decodeSeed, recordBestRun, type RunGame, type Ru
 import type { Action } from '../game/turn'
 import { UPGRADES } from '../game/turn'
 import { SoundManager, type SoundName } from './sound'
+import { defaultPack, withArtFallback, type ContentPack } from '../content'
+
+function tpl(t: string, vars: Record<string, string | number>): string {
+  return t.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : `{${k}}`))
+}
 
 const TILE_CLASS: Record<string, string> = {
   water: 'tile-water',
@@ -28,10 +33,12 @@ export class HarborUI {
   private best: BestRun | null = null
   private root: HTMLElement
   private sound = new SoundManager()
+  private pack: ContentPack
 
-  constructor(root: HTMLElement, seed?: number) {
+  constructor(root: HTMLElement, seed?: number, pack?: ContentPack) {
     this.root = root
     this.seed = seed ?? Math.floor(Math.random() * 1e9)
+    this.pack = withArtFallback(pack ?? defaultPack, this.seed)
     this.run = createRun(this.seed)
     this.best = this.loadBest()
     this.render()
@@ -66,27 +73,27 @@ export class HarborUI {
 
   private header(s: RunState): HTMLElement {
     const h = el('header', 'header')
-    const title = el('h1', 'title', '⚓ HarborQuest')
+    const title = el('h1', 'title', this.pack.gameTitle)
     const seedRow = el('div', 'seed-row')
     const seedCode = encodeSeed(s.seed)
     const seedLabel = el('span', 'seed-code', seedCode)
-    const copyBtn = el('button', 'btn btn-small', 'Copy seed')
+    const copyBtn = el('button', 'btn btn-small', this.pack.ui.copySeed)
     copyBtn.addEventListener('click', () => {
       navigator.clipboard?.writeText(seedCode).catch(() => {})
-      copyBtn.textContent = 'Copied!'
-      setTimeout(() => { copyBtn.textContent = 'Copy seed' }, 1200)
+      copyBtn.textContent = this.pack.ui.copied
+      setTimeout(() => { copyBtn.textContent = this.pack.ui.copySeed }, 1200)
     })
-    const muteBtn = el('button', 'btn btn-small', this.sound.isMuted ? '🔇 Sound' : '🔊 Sound')
+    const muteBtn = el('button', 'btn btn-small', this.sound.isMuted ? this.pack.ui.soundOff : this.pack.ui.soundOn)
     muteBtn.addEventListener('click', () => {
       const m = this.sound.toggleMute()
-      muteBtn.textContent = m ? '🔇 Sound' : '🔊 Sound'
+      muteBtn.textContent = m ? this.pack.ui.soundOff : this.pack.ui.soundOn
       if (!m) this.sound.play('click')
     })
-    const newBtn = el('button', 'btn btn-small', 'New run')
+    const newBtn = el('button', 'btn btn-small', this.pack.ui.newRun)
     newBtn.addEventListener('click', () => this.newRun())
     seedRow.append(seedLabel, copyBtn, muteBtn, newBtn)
     const status = el('div', `status status-${s.status}`,
-      s.status === 'active' ? `District ${s.district}/${s.districtCount}` : s.status === 'won' ? '🏆 Harbor secured!' : '💀 Run over')
+      s.status === 'active' ? tpl(this.pack.ui.districtStatusTemplate, { district: s.district, count: s.districtCount }) : s.status === 'won' ? this.pack.ui.wonStatus : this.pack.ui.lostStatus)
     h.append(title, seedRow, status)
     return h
   }
@@ -94,13 +101,13 @@ export class HarborUI {
   private coinBar(s: RunState): HTMLElement {
     const bar = el('div', 'coin-bar')
     const coin = el('div', 'coin-counter')
-    const coinIcon = el('span', 'coin-icon', '🪙')
+    const coinIcon = el('span', 'coin-icon', this.pack.art.coinIcon)
     const coinNum = el('span', 'coin-num', String(this.coinDisplay))
     coin.append(coinIcon, coinNum)
     const meta = el('div', 'coin-meta')
-    meta.appendChild(el('div', 'meta-line', `Turn ${s.turn} · Target ${s.targetBalance}`))
-    meta.appendChild(el('div', 'meta-line', `Ships ${s.turnState.dockedShips}/${s.turnState.maxDocks} · Damaged ${s.turnState.damagedDocks}`))
-    meta.appendChild(el('div', 'meta-line', `Debt ${s.turnState.debt} · Best balance ${s.bestBalance}`))
+    meta.appendChild(el('div', 'meta-line', tpl(this.pack.ui.turnTargetTemplate, { turn: s.turn, target: s.targetBalance })))
+    meta.appendChild(el('div', 'meta-line', tpl(this.pack.ui.shipsTemplate, { docked: s.turnState.dockedShips, max: s.turnState.maxDocks, damaged: s.turnState.damagedDocks })))
+    meta.appendChild(el('div', 'meta-line', tpl(this.pack.ui.debtTemplate, { debt: s.turnState.debt, best: s.bestBalance })))
     bar.append(coin, meta)
     bar.dataset.coinNum = 'coin-num'
     return bar
@@ -116,12 +123,12 @@ export class HarborUI {
       for (const tile of row) {
         const t = el('div', `tile ${TILE_CLASS[tile.type] ?? 'tile-water'}`)
         if (tile.type === 'dock' && shipIdx < docked) {
-          t.appendChild(el('span', 'ship', '⛵'))
+          t.appendChild(el('span', 'ship', this.pack.art.shipIcon))
           shipIdx++
         } else if (tile.type === 'buoy') {
-          t.appendChild(el('span', 'buoy-icon', '🔴'))
+          t.appendChild(el('span', 'buoy-icon', this.pack.art.buoyIcon))
         } else if (tile.type === 'warehouse') {
-          t.appendChild(el('span', 'wh-icon', '🏚️'))
+          t.appendChild(el('span', 'wh-icon', this.pack.art.warehouseIcon))
         }
         grid.appendChild(t)
       }
@@ -143,23 +150,24 @@ export class HarborUI {
       return b
     }
 
-    c.appendChild(mk('Dock ship', 'btn-dock', () => this.act({ type: 'dockShip' }), !active || ts.dockedShips >= ts.maxDocks || ts.balance < 5, 'D'))
-    c.appendChild(mk('Repair', 'btn-repair', () => this.act({ type: 'repair' }), !active || ts.damagedDocks <= 0 || ts.balance < 8, 'R'))
-    c.appendChild(mk('Sort cargo', 'btn-cargo', () => this.act({ type: 'sortCargo' }), !active || !ts.cargoPending, 'C'))
+    c.appendChild(mk(this.pack.ui.dockShip, 'btn-dock', () => this.act({ type: 'dockShip' }), !active || ts.dockedShips >= ts.maxDocks || ts.balance < 5, 'D'))
+    c.appendChild(mk(this.pack.ui.repair, 'btn-repair', () => this.act({ type: 'repair' }), !active || ts.damagedDocks <= 0 || ts.balance < 8, 'R'))
+    c.appendChild(mk(this.pack.ui.sortCargo, 'btn-cargo', () => this.act({ type: 'sortCargo' }), !active || !ts.cargoPending, 'C'))
     for (const u of UPGRADES) {
       const owned = ts.upgrades.includes(u.id)
-      c.appendChild(mk(`${u.name} (${u.cost})`, 'btn-upgrade', () => this.act({ type: 'buyUpgrade', upgradeId: u.id }), !active || owned || ts.balance < u.cost, owned ? '✓' : 'U'))
+      const upName = this.pack.upgrades[u.id]?.name ?? u.name
+      c.appendChild(mk(`${upName} (${u.cost})`, 'btn-upgrade', () => this.act({ type: 'buyUpgrade', upgradeId: u.id }), !active || owned || ts.balance < u.cost, owned ? '✓' : 'U'))
     }
-    c.appendChild(mk('End turn', 'btn-end', () => this.act({ type: 'endTurn' }), !active, 'E'))
+    c.appendChild(mk(this.pack.ui.endTurn, 'btn-end', () => this.act({ type: 'endTurn' }), !active, 'E'))
     return c
   }
 
   private ledgerPanel(s: RunState): HTMLElement {
     const p = el('section', 'panel')
-    p.appendChild(el('h2', 'panel-title', 'Ledger'))
+    p.appendChild(el('h2', 'panel-title', this.pack.ui.ledgerTitle))
     const list = el('ul', 'ledger-list')
     const entries = [...s.turnState.ledger].slice(-12).reverse()
-    if (entries.length === 0) list.appendChild(el('li', 'empty', 'No transactions yet'))
+    if (entries.length === 0) list.appendChild(el('li', 'empty', this.pack.ui.noTransactions))
     for (const e of entries) {
       const li = el('li', `ledger-entry ${e.amount >= 0 ? 'pos' : 'neg'}`)
       li.appendChild(el('span', 'ledger-amt', `${e.amount >= 0 ? '+' : ''}${e.amount}`))
@@ -172,10 +180,10 @@ export class HarborUI {
 
   private logPanel(s: RunState): HTMLElement {
     const p = el('section', 'panel')
-    p.appendChild(el('h2', 'panel-title', 'Event log'))
+    p.appendChild(el('h2', 'panel-title', this.pack.ui.logTitle))
     const list = el('ul', 'log-list')
     const events = [...s.events, ...s.turnState.events].slice(-14).reverse()
-    if (events.length === 0) list.appendChild(el('li', 'empty', 'No events yet'))
+    if (events.length === 0) list.appendChild(el('li', 'empty', this.pack.ui.noEvents))
     for (const e of events) list.appendChild(el('li', 'log-entry', e))
     p.appendChild(list)
     return p
@@ -184,9 +192,9 @@ export class HarborUI {
   private footer(s: RunState): HTMLElement {
     const f = el('footer', 'footer')
     const best = this.best
-    f.appendChild(el('span', 'best-run', best ? `Best run: ${best.balance}c · ${best.districtsCleared} districts · ${best.turns} turns` : 'No best run yet'))
+    f.appendChild(el('span', 'best-run', best ? tpl(this.pack.ui.bestRunTemplate, { balance: best.balance, districts: best.districtsCleared, turns: best.turns }) : this.pack.ui.noBestRun))
     if (s.status !== 'active') {
-      const again = el('button', 'btn btn-end', 'Play again')
+      const again = el('button', 'btn btn-end', this.pack.ui.playAgain)
       again.addEventListener('click', () => this.newRun())
       f.appendChild(again)
     }
@@ -197,7 +205,7 @@ export class HarborUI {
     const res = this.run.step(action)
     if (!res.ok) {
       this.sound.play('error')
-      this.flashError(res.error ?? 'Action failed')
+      this.flashError(res.error ?? this.pack.ui.lostStatus)
     } else {
       this.sound.play(this.soundFor(action.type))
       this.pulseCoin()
@@ -293,8 +301,8 @@ export class HarborUI {
   }
 }
 
-export function mountApp(root: HTMLElement, seed?: number) {
-  return new HarborUI(root, seed)
+export function mountApp(root: HTMLElement, seed?: number, pack?: ContentPack) {
+  return new HarborUI(root, seed, pack)
 }
 
 export function seedFromUrl(): number | undefined {
