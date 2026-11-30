@@ -290,13 +290,12 @@ export class HarborUI {
       this.sound.play(this.soundFor(action.type))
       this.pulseCoin()
     }
-    this.render()
     const st = this.run.getState().status
     if (st !== 'active') {
       this.sound.play(st === 'won' ? 'win' : 'lose')
       this.finalizeRun()
-      this.render()
     }
+    this.render()
   }
 
   private answerPuzzle(answer: number) {
@@ -315,13 +314,12 @@ export class HarborUI {
     } else {
       this.sound.play('error')
     }
-    this.render()
     const st = this.run.getState().status
     if (st !== 'active') {
       this.sound.play(st === 'won' ? 'win' : 'lose')
       this.finalizeRun()
-      this.render()
     }
+    this.render()
   }
 
   private soundFor(type: Action['type']): SoundName {
