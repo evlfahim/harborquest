@@ -12,11 +12,12 @@ import {
   type LedgerEntry,
 } from './economy'
 
-export type ActionType = 'dockShip' | 'repair' | 'sortCargo' | 'buyUpgrade' | 'endTurn'
+export type ActionType = 'dockShip' | 'repair' | 'sortCargo' | 'buyUpgrade' | 'endTurn' | 'districtBonus'
 
 export interface Action {
   type: ActionType
   upgradeId?: string
+  amount?: number
 }
 
 export interface UpgradeDef {
@@ -175,6 +176,13 @@ export function createTurnGame(seed: number, config: TurnConfig = {}): TurnGame 
         cargoPending = true
         turn++
         pushEvent(`Turn ${turn}: +${income} income, -${upkeep} upkeep, -${interest} interest`)
+        return { ok: true, state: snapshot() }
+      }
+      case 'districtBonus': {
+        const amount = Math.max(0, Math.floor(action.amount ?? 0))
+        if (amount <= 0) return fail('Invalid bonus amount')
+        recordTransaction(economy, turn, 'reward', amount, 'district bonus')
+        pushEvent(`District bonus +${amount}`)
         return { ok: true, state: snapshot() }
       }
       default:

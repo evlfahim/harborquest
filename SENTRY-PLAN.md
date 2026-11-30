@@ -36,7 +36,7 @@ Core engine is a pure TypeScript module (src/game/) with no DOM or browser globa
 - [x] 4. Implement the turn loop: player actions (dock ship, repair, sort cargo, buy upgrade, end turn) with validation and tests
 - [x] 5. Implement puzzle rooms: docking, cargo-sorting, and tide-timing puzzles with seeded solutions and payouts; add tests for solve/fail paths
 - [x] 6. Implement the market/shop between runs: permanent upgrades with costs and effects; add tests for purchase and effect application
-- [ ] 7. Implement run structure: districts, win/lose conditions, best-run record, and seed sharing; add integration tests
+- [x] 7. Implement run structure: districts, win/lose conditions, best-run record, and seed sharing; add integration tests
 - [ ] 8. Build the UI: pixel-styled harbor view, animated coin counter, balance ledger, event log, and touch/keyboard controls
 - [ ] 9. Add sound effects and CSS animations; verify mobile layout
 - [ ] 10. Separate content packs: move all names/flavor/terms into src/content/default/ with a procedural fallback for missing art

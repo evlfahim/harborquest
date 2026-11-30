@@ -31,3 +31,5 @@ export type { MarketUpgrade, MarketUpgradeEffect, MarketConfig, MarketState, Mar
 export { generatePuzzle, checkAnswer, createPuzzleGame } from './puzzles'
 export type { Puzzle, PuzzleType, PuzzleConfig, PuzzleState, PuzzleStepResult, PuzzleGame } from './puzzles'
 export type { Action, ActionType, TurnConfig, TurnState, StepResult, TurnGame, UpgradeDef } from './turn'
+export { createRun, encodeSeed, decodeSeed, recordBestRun } from './run'
+export type { RunConfig, RunState, RunResult, RunGame, RunStatus, BestRun } from './run'
