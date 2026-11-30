@@ -22,4 +22,6 @@ export function createGame(seed: number): Game {
 export { createRng, rngInt, rngPick, rngShuffle } from './rng'
 export type { Rng } from './rng'
 export { generateMap, mapKey, tileAt } from './map'
+export { createEconomy, collectIncome, payUpkeep, applyInterest, payDebt, recordTransaction, ledgerSnapshot } from './economy'
+export type { EconomyConfig, EconomyState, LedgerEntry, LedgerKind } from './economy'
 export type { HarborMap, Tile, TileType, MapOptions } from './map'
