@@ -47,12 +47,13 @@ export interface BestRun {
 
 /** Encode a seed for sharing (e.g. in a URL or chat message). */
 export function encodeSeed(seed: number): string {
-  return `hq-${Math.floor(Math.abs(seed)).toString(36)}`
+  const n = Math.floor(seed)
+  return `hq-${n < 0 ? '-' : ''}${Math.abs(n).toString(36)}`
 }
 
 /** Decode a shared seed string. Throws on malformed input. */
 export function decodeSeed(code: string): number {
-  const m = /^hq-([0-9a-z]+)$/.exec(code.trim().toLowerCase())
+  const m = /^hq-(-?[0-9a-z]+)$/.exec(code.trim().toLowerCase())
   if (!m) throw new Error('Invalid seed code')
   const n = parseInt(m[1], 36)
   if (!Number.isFinite(n)) throw new Error('Invalid seed code')
@@ -65,7 +66,8 @@ export function recordBestRun(best: BestRun | null, run: BestRun): BestRun {
   const better =
     run.balance > best.balance ||
     (run.balance === best.balance && run.districtsCleared > best.districtsCleared) ||
-    (run.balance === best.balance && run.districtsCleared === best.districtsCleared && run.turns < best.turns)
+    (run.balance === best.balance && run.districtsCleared === best.districtsCleared && run.status === 'won' && best.status !== 'won') ||
+    (run.balance === best.balance && run.districtsCleared === best.districtsCleared && run.status === best.status && run.turns < best.turns)
   return better ? { ...run } : { ...best }
 }
 

@@ -74,3 +74,20 @@ describe('run structure', () => {
     expect(a.getState().turn).toBe(b.getState().turn)
   })
 })
+
+describe('negative seeds', () => {
+  it('round-trips negative seeds', () => {
+    expect(decodeSeed(encodeSeed(-5))).toBe(-5)
+    expect(decodeSeed(encodeSeed(-12345))).toBe(-12345)
+    expect(decodeSeed(encodeSeed(-1))).toBe(-1)
+  })
+})
+
+describe('recordBestRun tiebreak', () => {
+  it('a won run beats a short lost run at equal balance/districts', () => {
+    const lost = { seed: 1, balance: 100, districtsCleared: 2, turns: 5, status: 'lost' as const }
+    const won = { seed: 2, balance: 100, districtsCleared: 2, turns: 20, status: 'won' as const }
+    expect(recordBestRun(lost, won).status).toBe('won')
+    expect(recordBestRun(won, lost).status).toBe('won')
+  })
+})
