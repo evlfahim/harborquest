@@ -26,6 +26,8 @@ export { createEconomy, collectIncome, payUpkeep, applyInterest, payDebt, record
 export type { EconomyConfig, EconomyState, LedgerEntry, LedgerKind } from './economy'
 export type { HarborMap, Tile, TileType, MapOptions } from './map'
 export { createTurnGame, UPGRADES } from './turn'
+export { createMarket, MARKET_UPGRADES } from './market'
+export type { MarketUpgrade, MarketUpgradeEffect, MarketConfig, MarketState, MarketStepResult, MarketGame } from './market'
 export { generatePuzzle, checkAnswer, createPuzzleGame } from './puzzles'
 export type { Puzzle, PuzzleType, PuzzleConfig, PuzzleState, PuzzleStepResult, PuzzleGame } from './puzzles'
 export type { Action, ActionType, TurnConfig, TurnState, StepResult, TurnGame, UpgradeDef } from './turn'
