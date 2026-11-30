@@ -2,6 +2,7 @@
 import { createRun, encodeSeed, decodeSeed, recordBestRun, type RunGame, type RunState, type BestRun } from '../game/run'
 import type { Action } from '../game/turn'
 import { UPGRADES } from '../game/turn'
+import { SoundManager, type SoundName } from './sound'
 
 const TILE_CLASS: Record<string, string> = {
   water: 'tile-water',
@@ -26,6 +27,7 @@ export class HarborUI {
   private coinRaf = 0
   private best: BestRun | null = null
   private root: HTMLElement
+  private sound = new SoundManager()
 
   constructor(root: HTMLElement, seed?: number) {
     this.root = root
@@ -74,9 +76,15 @@ export class HarborUI {
       copyBtn.textContent = 'Copied!'
       setTimeout(() => { copyBtn.textContent = 'Copy seed' }, 1200)
     })
+    const muteBtn = el('button', 'btn btn-small', this.sound.isMuted ? '🔇 Sound' : '🔊 Sound')
+    muteBtn.addEventListener('click', () => {
+      const m = this.sound.toggleMute()
+      muteBtn.textContent = m ? '🔇 Sound' : '🔊 Sound'
+      if (!m) this.sound.play('click')
+    })
     const newBtn = el('button', 'btn btn-small', 'New run')
     newBtn.addEventListener('click', () => this.newRun())
-    seedRow.append(seedLabel, copyBtn, newBtn)
+    seedRow.append(seedLabel, copyBtn, muteBtn, newBtn)
     const status = el('div', `status status-${s.status}`,
       s.status === 'active' ? `District ${s.district}/${s.districtCount}` : s.status === 'won' ? '🏆 Harbor secured!' : '💀 Run over')
     h.append(title, seedRow, status)
@@ -187,13 +195,43 @@ export class HarborUI {
 
   private act(action: Action) {
     const res = this.run.step(action)
-    if (!res.ok) this.flashError(res.error ?? 'Action failed')
+    if (!res.ok) {
+      this.sound.play('error')
+      this.flashError(res.error ?? 'Action failed')
+    } else {
+      this.sound.play(this.soundFor(action.type))
+      this.pulseCoin()
+    }
     this.render()
-    if (this.run.getState().status !== 'active') this.finalizeRun()
+    const st = this.run.getState().status
+    if (st !== 'active') {
+      this.sound.play(st === 'won' ? 'win' : 'lose')
+      this.finalizeRun()
+    }
+  }
+
+  private soundFor(type: Action['type']): SoundName {
+    switch (type) {
+      case 'dockShip': return 'dock'
+      case 'repair': return 'repair'
+      case 'sortCargo': return 'cargo'
+      case 'buyUpgrade': return 'upgrade'
+      case 'endTurn': return 'end'
+      case 'districtBonus': return 'coin'
+      default: return 'click'
+    }
+  }
+
+  private pulseCoin() {
+    const c = this.root.querySelector('.coin-counter')
+    if (!c) return
+    c.classList.remove('coin-pulse')
+    void (c as HTMLElement).offsetWidth
+    c.classList.add('coin-pulse')
   }
 
   private flashError(msg: string) {
-    const toast = el('div', 'toast', msg)
+    const toast = el('div', 'toast toast-error', msg)
     this.root.appendChild(toast)
     setTimeout(() => toast.remove(), 1800)
   }
@@ -209,6 +247,7 @@ export class HarborUI {
     this.seed = seed ?? Math.floor(Math.random() * 1e9)
     this.run = createRun(this.seed)
     this.coinDisplay = 0
+    this.sound.play('click')
     this.render()
   }
 
