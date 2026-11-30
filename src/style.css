@@ -91,3 +91,14 @@ body { margin:0; font-family: ui-monospace, 'Courier New', monospace; background
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
+
+.puzzle-panel, .market-panel { margin: 0.75rem 0; }
+.puzzle-prompt { font-size: 0.85rem; line-height: 1.4; margin: 0 0 0.5rem; color: var(--text); }
+.puzzle-choices { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.btn-puzzle { border-color: var(--teal); }
+.puzzle-meta { margin-top: 0.5rem; font-size: 0.7rem; color: var(--dim); }
+.market-banked { font-size: 0.85rem; color: var(--gold); margin-bottom: 0.5rem; font-weight: 700; }
+.market-list { list-style: none; padding: 0; margin: 0.5rem 0 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.market-item { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; background: rgba(255,255,255,0.03); border: 1px solid var(--line); border-radius: 6px; padding: 0.4rem 0.5rem; }
+.market-name { font-weight: 700; font-size: 0.8rem; }
+.market-desc { font-size: 0.7rem; color: var(--dim); }

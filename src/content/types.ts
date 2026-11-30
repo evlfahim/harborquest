@@ -44,6 +44,17 @@ export interface ContentPack {
     lostStatus: string
     ledgerTitle: string
     logTitle: string
+    puzzleTitle: string
+    marketTitle: string
+    marketDeposit: string
+    marketDepositAmount: string
+    puzzleSolved: string
+    puzzleFailed: string
+    marketEmpty: string
+    marketOwned: string
+    marketBuy: string
+    marketBanked: string
+    marketDepositLabel: string
   }
   upgrades: Record<string, { name: string; description: string }>
   art: {

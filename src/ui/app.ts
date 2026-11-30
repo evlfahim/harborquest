@@ -2,6 +2,8 @@
 import { createRun, encodeSeed, decodeSeed, recordBestRun, type RunGame, type RunState, type BestRun } from '../game/run'
 import type { Action } from '../game/turn'
 import { UPGRADES } from '../game/turn'
+import { createPuzzleGame, type PuzzleGame } from '../game/puzzles'
+import { createMarket, MARKET_UPGRADES, type MarketGame } from '../game/market'
 import { SoundManager, type SoundName } from './sound'
 import { defaultPack, withArtFallback, type ContentPack } from '../content'
 
@@ -34,12 +36,17 @@ export class HarborUI {
   private root: HTMLElement
   private sound = new SoundManager()
   private pack: ContentPack
+  private puzzle: PuzzleGame
+  private market: MarketGame
+  private deposited = false
 
   constructor(root: HTMLElement, seed?: number, pack?: ContentPack) {
     this.root = root
     this.seed = seed ?? Math.floor(Math.random() * 1e9)
     this.pack = withArtFallback(pack ?? defaultPack, this.seed)
     this.run = createRun(this.seed)
+    this.puzzle = createPuzzleGame(this.seed)
+    this.market = createMarket(this.seed)
     this.best = this.loadBest()
     this.render()
     this.bindKeys()
@@ -63,6 +70,11 @@ export class HarborUI {
     this.root.appendChild(this.coinBar(s))
     this.root.appendChild(this.harborView(s))
     this.root.appendChild(this.controls(s))
+    if (s.status === 'active') {
+      this.root.appendChild(this.puzzlePanel())
+    } else {
+      this.root.appendChild(this.marketPanel(s))
+    }
     const panels = el('div', 'panels')
     panels.appendChild(this.ledgerPanel(s))
     panels.appendChild(this.logPanel(s))
@@ -143,7 +155,7 @@ export class HarborUI {
     const active = s.status === 'active'
 
     const mk = (label: string, cls: string, fn: () => void, disabled: boolean, key: string) => {
-      const b = el('button', `btn ${cls}`, `${label} <kbd>${key}</kbd>`)
+      const b = el('button', `btn ${cls}`)
       b.innerHTML = `${label} <kbd>${key}</kbd>`
       b.disabled = disabled
       b.addEventListener('click', fn)
@@ -160,6 +172,74 @@ export class HarborUI {
     }
     c.appendChild(mk(this.pack.ui.endTurn, 'btn-end', () => this.act({ type: 'endTurn' }), !active, 'E'))
     return c
+  }
+
+  private puzzlePanel(): HTMLElement {
+    const p = el('section', 'panel puzzle-panel')
+    p.appendChild(el('h2', 'panel-title', this.pack.ui.puzzleTitle))
+    const st = this.puzzle.getState()
+    if (!st.current) {
+      p.appendChild(el('p', 'empty', this.pack.ui.noEvents))
+      return p
+    }
+    p.appendChild(el('p', 'puzzle-prompt', st.current.prompt))
+    const row = el('div', 'puzzle-choices')
+    st.current.choices.forEach((choice, i) => {
+      const b = el('button', 'btn btn-puzzle', `${choice} <kbd>${i + 1}</kbd>`)
+      b.addEventListener('click', () => this.answerPuzzle(choice))
+      row.appendChild(b)
+    })
+    p.appendChild(row)
+    p.appendChild(el('div', 'puzzle-meta', `Solved ${st.solved} · Failed ${st.failed} · Payout +${st.current.payout}`))
+    return p
+  }
+
+  private marketPanel(s: RunState): HTMLElement {
+    const p = el('section', 'panel market-panel')
+    p.appendChild(el('h2', 'panel-title', this.pack.ui.marketTitle))
+    const m = this.market.getState()
+    p.appendChild(el('div', 'market-banked', tpl(this.pack.ui.marketBanked, { banked: m.banked })))
+
+    const depositBtn = el('button', 'btn btn-cargo', this.pack.ui.marketDeposit)
+    depositBtn.disabled = this.deposited || s.balance <= 0
+    depositBtn.addEventListener('click', () => {
+      const res = this.market.step({ type: 'deposit', amount: s.balance })
+      if (res.ok) {
+        this.deposited = true
+        this.sound.play('coin')
+        this.render()
+      } else {
+        this.flashError(res.error ?? 'Deposit failed')
+      }
+    })
+    p.appendChild(depositBtn)
+
+    const list = el('ul', 'market-list')
+    for (const u of MARKET_UPGRADES) {
+      const owned = m.owned.includes(u.id)
+      const li = el('li', 'market-item')
+      const info = el('div', 'market-info')
+      const upName = this.pack.upgrades[u.id]?.name ?? u.name
+      info.appendChild(el('div', 'market-name', upName))
+      info.appendChild(el('div', 'market-desc', this.pack.upgrades[u.id]?.description ?? u.description))
+      li.appendChild(info)
+      const btn = el('button', 'btn btn-upgrade', owned ? this.pack.ui.marketOwned : `${this.pack.ui.marketBuy} (${u.cost})`)
+      btn.disabled = owned || m.banked < u.cost
+      btn.addEventListener('click', () => {
+        const res = this.market.step({ type: 'buy', upgradeId: u.id })
+        if (res.ok) {
+          this.sound.play('upgrade')
+          this.render()
+        } else {
+          this.sound.play('error')
+          this.flashError(res.error ?? 'Purchase failed')
+        }
+      })
+      li.appendChild(btn)
+      list.appendChild(li)
+    }
+    p.appendChild(list)
+    return p
   }
 
   private ledgerPanel(s: RunState): HTMLElement {
@@ -215,6 +295,32 @@ export class HarborUI {
     if (st !== 'active') {
       this.sound.play(st === 'won' ? 'win' : 'lose')
       this.finalizeRun()
+      this.render()
+    }
+  }
+
+  private answerPuzzle(answer: number) {
+    const res = this.puzzle.step({ type: 'answer', answer })
+    if (!res.ok) {
+      this.flashError(res.error ?? 'No puzzle')
+      return
+    }
+    if (res.correct) {
+      this.sound.play('coin')
+      const runRes = this.run.step({ type: 'puzzleBonus', amount: res.payout ?? 0 })
+      if (!runRes.ok) {
+        // run over or invalid — still show puzzle result
+      }
+      this.pulseCoin()
+    } else {
+      this.sound.play('error')
+    }
+    this.render()
+    const st = this.run.getState().status
+    if (st !== 'active') {
+      this.sound.play(st === 'won' ? 'win' : 'lose')
+      this.finalizeRun()
+      this.render()
     }
   }
 
@@ -226,6 +332,7 @@ export class HarborUI {
       case 'buyUpgrade': return 'upgrade'
       case 'endTurn': return 'end'
       case 'districtBonus': return 'coin'
+      case 'puzzleBonus': return 'coin'
       default: return 'click'
     }
   }
@@ -254,6 +361,8 @@ export class HarborUI {
   private newRun(seed?: number) {
     this.seed = seed ?? Math.floor(Math.random() * 1e9)
     this.run = createRun(this.seed)
+    this.puzzle = createPuzzleGame(this.seed)
+    this.deposited = false
     this.coinDisplay = 0
     this.sound.play('click')
     this.render()
@@ -273,6 +382,11 @@ export class HarborUI {
       else if (k === 'e') this.act({ type: 'endTurn' })
       else if (k === 'u') this.act({ type: 'buyUpgrade', upgradeId: UPGRADES[0].id })
       else if (k === 'enter') this.act({ type: 'endTurn' })
+      else if (/^[1-4]$/.test(k)) {
+        const st = this.puzzle.getState()
+        const idx = Number(k) - 1
+        if (st.current && idx < st.current.choices.length) this.answerPuzzle(st.current.choices[idx])
+      }
     })
   }
 
