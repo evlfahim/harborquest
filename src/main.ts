@@ -1,6 +1,5 @@
 import './style.css'
+import { mountApp, seedFromUrl } from './ui/app'
 
 const app = document.querySelector<HTMLDivElement>('#app')
-if (app) {
-  app.innerHTML = `<h1>HarborQuest</h1><p>Loading harbor...</p>`
-}
+if (app) mountApp(app, seedFromUrl())

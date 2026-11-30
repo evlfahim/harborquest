@@ -37,7 +37,7 @@ Core engine is a pure TypeScript module (src/game/) with no DOM or browser globa
 - [x] 5. Implement puzzle rooms: docking, cargo-sorting, and tide-timing puzzles with seeded solutions and payouts; add tests for solve/fail paths
 - [x] 6. Implement the market/shop between runs: permanent upgrades with costs and effects; add tests for purchase and effect application
 - [x] 7. Implement run structure: districts, win/lose conditions, best-run record, and seed sharing; add integration tests
-- [ ] 8. Build the UI: pixel-styled harbor view, animated coin counter, balance ledger, event log, and touch/keyboard controls
+- [x] 8. Build the UI: pixel-styled harbor view, animated coin counter, balance ledger, event log, and touch/keyboard controls
 - [ ] 9. Add sound effects and CSS animations; verify mobile layout
 - [ ] 10. Separate content packs: move all names/flavor/terms into src/content/default/ with a procedural fallback for missing art
 - [ ] 11. Write README with how to run locally, how to test, and how to turn the core into a plugin
