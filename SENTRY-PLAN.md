@@ -44,4 +44,4 @@ Core engine is a pure TypeScript module (src/game/) with no DOM or browser globa
 - [x] 12. Surface puzzle rooms and the between-run market in HarborUI (puzzle prompt, market panel, purchase path)
 - [x] 13. Fix encodeSeed/decodeSeed for negative seeds and the recordBestRun tiebreak so a won run beats a short lost run
 - [x] 14. Fix finalizeRun best-run timing so the footer and play-again button render fresh state
-- [ ] 15. Add per-upgrade keyboard keys, remove the keyboard listener on teardown, and add a UI smoke test
+- [x] 15. Add per-upgrade keyboard keys, remove the keyboard listener on teardown, and add a UI smoke test

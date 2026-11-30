@@ -30,7 +30,7 @@ Open the printed local URL. The game is a static SPA — `npm run build` produce
 - Runs are seeded: share your seed (`hq-<base36>`) via the copy-seed button or `?seed=` URL param to replay the same harbor.
 - Best-run record is stored in `localStorage`.
 
-Controls: buttons, or keyboard (`D` dock, `R` repair, `C` cargo, `U` upgrade, `E`/`Enter` end turn).
+Controls: buttons, or keyboard (`D` dock, `R` repair, `C` cargo, `5`/`6`/`7` buy upgrades 1–3, `E`/`Enter` end turn, `1`–`4` answer puzzle, `Enter` start a new run when finished).
 
 ## Architecture
 

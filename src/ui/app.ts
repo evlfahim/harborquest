@@ -165,11 +165,11 @@ export class HarborUI {
     c.appendChild(mk(this.pack.ui.dockShip, 'btn-dock', () => this.act({ type: 'dockShip' }), !active || ts.dockedShips >= ts.maxDocks || ts.balance < 5, 'D'))
     c.appendChild(mk(this.pack.ui.repair, 'btn-repair', () => this.act({ type: 'repair' }), !active || ts.damagedDocks <= 0 || ts.balance < 8, 'R'))
     c.appendChild(mk(this.pack.ui.sortCargo, 'btn-cargo', () => this.act({ type: 'sortCargo' }), !active || !ts.cargoPending, 'C'))
-    for (const u of UPGRADES) {
+    UPGRADES.forEach((u, i) => {
       const owned = ts.upgrades.includes(u.id)
       const upName = this.pack.upgrades[u.id]?.name ?? u.name
-      c.appendChild(mk(`${upName} (${u.cost})`, 'btn-upgrade', () => this.act({ type: 'buyUpgrade', upgradeId: u.id }), !active || owned || ts.balance < u.cost, owned ? '✓' : 'U'))
-    }
+      c.appendChild(mk(`${upName} (${u.cost})`, 'btn-upgrade', () => this.act({ type: 'buyUpgrade', upgradeId: u.id }), !active || owned || ts.balance < u.cost, owned ? '✓' : String(5 + i)))
+    })
     c.appendChild(mk(this.pack.ui.endTurn, 'btn-end', () => this.act({ type: 'endTurn' }), !active, 'E'))
     return c
   }
@@ -366,26 +366,36 @@ export class HarborUI {
     this.render()
   }
 
+  private keyHandler = (e: KeyboardEvent) => {
+    const s = this.run.getState()
+    if (s.status !== 'active') {
+      if (e.key === 'Enter') this.newRun()
+      return
+    }
+    const k = e.key.toLowerCase()
+    if (k === 'd') this.act({ type: 'dockShip' })
+    else if (k === 'r') this.act({ type: 'repair' })
+    else if (k === 'c') this.act({ type: 'sortCargo' })
+    else if (k === 'e') this.act({ type: 'endTurn' })
+    else if (k === 'enter') this.act({ type: 'endTurn' })
+    else if (/^[1-4]$/.test(k)) {
+      const st = this.puzzle.getState()
+      const idx = Number(k) - 1
+      if (st.current && idx < st.current.choices.length) this.answerPuzzle(st.current.choices[idx])
+    } else if (/^[5-9]$/.test(k)) {
+      const idx = Number(k) - 5
+      const u = UPGRADES[idx]
+      if (u) this.act({ type: 'buyUpgrade', upgradeId: u.id })
+    }
+  }
+
   private bindKeys() {
-    window.addEventListener('keydown', (e) => {
-      const s = this.run.getState()
-      if (s.status !== 'active') {
-        if (e.key === 'Enter') this.newRun()
-        return
-      }
-      const k = e.key.toLowerCase()
-      if (k === 'd') this.act({ type: 'dockShip' })
-      else if (k === 'r') this.act({ type: 'repair' })
-      else if (k === 'c') this.act({ type: 'sortCargo' })
-      else if (k === 'e') this.act({ type: 'endTurn' })
-      else if (k === 'u') this.act({ type: 'buyUpgrade', upgradeId: UPGRADES[0].id })
-      else if (k === 'enter') this.act({ type: 'endTurn' })
-      else if (/^[1-4]$/.test(k)) {
-        const st = this.puzzle.getState()
-        const idx = Number(k) - 1
-        if (st.current && idx < st.current.choices.length) this.answerPuzzle(st.current.choices[idx])
-      }
-    })
+    window.addEventListener('keydown', this.keyHandler)
+  }
+
+  destroy() {
+    window.removeEventListener('keydown', this.keyHandler)
+    cancelAnimationFrame(this.coinRaf)
   }
 
   private animateCoin(target: number) {
