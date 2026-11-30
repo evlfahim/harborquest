@@ -30,7 +30,7 @@ TypeScript + Vite + vanilla DOM/canvas UI (no paid services); core engine in src
 Core engine is a pure TypeScript module (src/game/) with no DOM or browser globals; it can be wrapped as a plugin by importing the engine and rendering it in any host (e.g., a web page, a Discord bot, or a desktop shell). Expose a small API: createGame(seed), step(action), getState(), and a content-pack interface so hosts can supply their own terms/art.
 
 ## Steps
-- [ ] 1. Set up Vite + TypeScript project with Vitest; add npm scripts (dev, build, test) and a src/game/ core folder with a smoke test
+- [x] 1. Set up Vite + TypeScript project with Vitest; add npm scripts (dev, build, test) and a src/game/ core folder with a smoke test
 - [ ] 2. Implement seeded RNG and procedural harbor map generator (docks, piers, warehouses, buoys) with a test that the same seed yields the same map
 - [ ] 3. Implement the economy engine: balance, income per docked ship, upkeep per district, debt/interest, and a ledger; add unit tests for each transaction
 - [ ] 4. Implement the turn loop: player actions (dock ship, repair, sort cargo, buy upgrade, end turn) with validation and tests

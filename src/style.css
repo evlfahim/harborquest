@@ -1,0 +1,4 @@
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: ui-monospace, monospace; background: #0b1d2a; color: #e8f1f5; }
+#app { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
